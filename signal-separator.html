@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+ <html lang="th">
+ <head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>📡 โปรแกรมแยกสัญญาณคลื่นโทรศัพท์</title>
+   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+   <style>
+     * {
+       margin: 0;
+       padding: 0;
+       box-sizing: border-box;
+       font-family: 'Noto Sans Thai', sans-serif;
+     }
+     body {
+       background: linear-gradient(135deg, #0f172a, #1e293b);
+       min-height: 100vh;
+       padding: 20px;
+       color: #f8fafc;
+     }
+     .container {
+       max-width: 900px;
+       margin: 0 auto;
+     }
+     h1 {
+       text-align: center;
+       font-size: 26px;
+       margin-bottom: 10px;
+       background: linear-gradient(90deg, #38bdf8, #a78bfa);
+       -webkit-background-clip: text;
+       -webkit-text-fill-color: transparent;
+     }
+     .subtitle {
+       text-align: center;
+       color: #94a3b8;
+       margin-bottom: 30px;
+       font-size: 14px;
+     }
+     .card {
+       background: rgba(30, 41, 59, 0.8);
+       border-radius: 16px;
+       padding: 25px;
+       margin-bottom: 20px;
+       border: 1px solid rgba(148, 163, 184, 0.2);
+       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+     }
+     .card h2 {
+       font-size: 18px;
+       margin-bottom: 20px;
+       color: #38bdf8;
+       display: flex;
+       align-items: center;
+       gap: 10px;
+     }
+     .controls {
+       display: flex;
+       flex-wrap: wrap;
+       gap: 15px;
+       margin-bottom: 20px;
+     }
+     .btn {
+       padding: 10px 20px;
+       border: none;
+       border-radius: 8px;
+       font-size: 14px;
+       font-weight: 600;
+       cursor: pointer;
+       transition: all 0.3s;
+     }
+     .btn-primary {
+       background: linear-gradient(135deg, #3b82f6, #2563eb);
+       color: white;
+     }
+     .btn-success {
+       background: linear-gradient(135deg, #22c55e, #16a34a);
+       color: white;
+     }
+     .btn-warning {
+       background: linear-gradient(135deg, #f59e0b, #d97706);
+       color: #1e293b;
+     }
+     .btn:hover {
+       transform: translateY(-2px);
+       box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+     }
+     .canvas-container {
+       background: #0f172a;
+       border-radius: 12px;
+       padding: 15px;
+       margin: 15px 0;
+     }
+     canvas {
+       width: 100%;
+       height: 200px;
+       border-radius: 8px;
+       background: #1e293b;
+     }
+     .freq-grid {
+       display: grid;
+       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+       gap: 12px;
+       margin-top: 20px;
+     }
+     .freq-card {
+       background: rgba(255,255,255,0.05);
+       border-radius: 10px;
+       padding: 15px;
+       border-left: 4px solid;
+       transition: all 0.3s;
+     }
+     .freq-card.active {
+       background: rgba(255,255,255,0.1);
+       transform: scale(1.02);
+     }
+     .freq-card h3 {
+       font-size: 16px;
+       margin-bottom: 8px;
+     }
+     .freq-card p {
+       font-size: 12px;
+       color: #94a3b8;
+     }
+     .freq-2g { border-color: #64748b; }
+     .freq-3g { border-color: #3b82f6; }
+     .freq-4g { border-color: #22c55e; }
+     .freq-5g { border-color: #a855f7; }
+     .status-bar {
+       display: flex;
+       align-items: center;
+       gap: 10px;
+       padding: 12px 16px;
+       background: rgba(34, 197, 94, 0.1);
+       border-radius: 8px;
+       margin-top: 15px;
+     }
+     .status-indicator {
+       width: 12px;
+       height: 12px;
+       border-radius: 50%;
+       animation: blink 1.5s infinite;
+     }
+     @keyframes blink {
+       0%, 100% { opacity: 1; }
+       50% { opacity: 0.3; }
+     }
+     .step-box {
+       background: rgba(56, 189, 248, 0.05);
+       border-left: 3px solid #38bdf8;
+       padding: 15px;
+       border-radius: 8px;
+       margin-bottom: 10px;
+     }
+     .step-box h4 {
+       color: #38bdf8;
+       font-size: 14px;
+       margin-bottom: 5px;
+     }
+     .step-box p {
+       font-size: 13px;
+       color: #cbd5e1;
+       line-height: 1.6;
+     }
+   </style>
+ </head>
+ <body>
+   <div class="container">
+     <h1>📡 ระบบแยกสัญญาณคลื่นโทรศัพท์มือถือ</h1>
+     <p class="subtitle">Frequency Division Multiple Access (FDMA) — จำลองการแยกช่องสัญญาณตามความถี่</p>
+     <div class="card">
+       <h2>🎛️ แผงควบคุม</h2>
+       <div class="controls">
+         <button class="btn btn-primary" onclick="startSimulation()">▶️ เริ่มรับสัญญาณ</button>
+         <button class="btn btn-success" onclick="separateSignals()">🔬 แยกสัญญาณ</button>
+         <button class="btn btn-warning" onclick="resetSimulation()">🔄 รีเซ็ต</button>
+       </div>
+       <div class="status-bar">
+         <div class="status-indicator" id="statusLight" style="background: #f59e0b;"></div>
+         <span id="statusText">ระบบพร้อมทำงาน — กดปุ่ม "เริ่มรับสัญญาณ" เพื่อเริ่ม</span>
+       </div>
+     </div>
+     <div class="card">
+       <h2>📈 สเปกตรัมความถี่ (Frequency Spectrum)</h2>
+       <div class="canvas-container">
+         <canvas id="signalCanvas" width="860" height="200"></canvas>
+       </div>
+       <p style="font-size: 12px; color: #94a3b8; margin-top: 10px;">
+         💡 แกนนอน = ความถี่ (MHz) &nbsp;|&nbsp; แกนตั้ง = ความเข้มสัญญาณ (dBm)
+       </p>
+     </div>
+     <div class="card">
+       <h2>📊 ช่องสัญญาณความถี่</h2>
+       <div class="freq-grid">
+         <div class="freq-card freq-2g" id="card-2g">
+           <h3>📱 2G (GSM)</h3>
+           <p>ความถี่: 900 / 1800 MHz</p>
+           <p>แบนด์วิดท์: 200 kHz</p>
+           <p><strong>สถานะ:</strong> <span id="stat-2g">รอรับสัญญาณ...</span></p>
+         </div>
+         <div class="freq-card freq-3g" id="card-3g">
+           <h3>📲 3G (UMTS)</h3>
+           <p>ความถี่: 900 / 2100 MHz</p>
+           <p>แบนด์วิดท์: 5 MHz</p>
+           <p><strong>สถานะ:</strong> <span id="stat-3g">รอรับสัญญาณ...</span></p>
+         </div>
+         <div class="freq-card freq-4g" id="card-4g">
+           <h3>📶 4G (LTE)</h3>
+           <p>ความถี่: 1800 / 2100 / 2600 MHz</p>
+           <p>แบนด์วิดท์: 1.4–20 MHz</p>
+           <p><strong>สถานะ:</strong> <span id="stat-4g">รอรับสัญญาณ...</span></p>
+         </div>
+         <div class="freq-card freq-5g" id="card-5g">
+           <h3>🌐 5G (NR)</h3>
+           <p>ความถี่: 700MHz – 26GHz</p>
+           <p>แบนด์วิดท์: 100 MHz+</p>
+           <p><strong>สถานะ:</strong> <span id="stat-5g">รอรับสัญญาณ...</span></p>
+         </div>
+       </div>
+     </div>
+     <div class="card">
+       <h2>📖 หลักการทำงานของระบบแยกสัญญาณ</h2>
+       <div class="step-box">
+         <h4>ขั้นที่ 1️⃣ รับสัญญาณผสม</h4>
+         <p>เสาสัญญาณจะรับคลื่นทั้งหมดพร้อมกัน — สัญญาณ 2G, 3G, 4G และ 5G จะเดินทางมาพร้อมกันในอากาศ</p>
+       </div>
+       <div class="step-box">
+         <h4>ขั้นที่ 2️⃣ กรองความถี่ (Filtering)</h4>
+         <p>อุปกรณ์กรองความถี่จะแยกคลื่นแต่ละย่านออกจากกัน โดยแต่ละระบบใช้ความถี่ที่แตกต่างกัน ไม่ทับซ้อนกัน</p>
+       </div>
+       <div class="step-box">
+         <h4>ขั้นที่ 3️⃣ แปลงสัญญาณ</h4>
+         <p>สัญญาณแต่ละคลื่นถูกส่งไปประมวลผลแยกกัน เพื่อถอดรหัสข้อมูล — เสียง, ข้อความ, หรือข้อมูลอินเทอร์เน็ต</p>
+       </div>
+       <div class="step-box">
+         <h4>ขั้นที่ 4️⃣ ส่งต่อไปยังปลายทาง</h4>
+         <p>ข้อมูลที่แยกได้จะถูกส่งต่อไปยังเครือข่ายหลัก เพื่อเชื่อมต่อไปยังผู้รับปลายทาง</p>
+       </div>
+     </div>
+     <div class="card" style="background: rgba(167, 139, 250, 0.05); border: 1px solid rgba(167, 139, 250, 0.2);">
+       <h2>💡 สรุปหลักการสำคัญ</h2>
+       <p style="color: #e2e8f0; line-height: 1.8;">
+         <strong>FDMA</strong> = การแบ่งความถี่ให้แต่ละผู้ใช้ แต่ละระบบจะใช้คลื่นความถี่ที่ต่างกัน ทำให้สัญญาณไม่รบกวนกัน<br><br>
+         • <strong>2G</strong> → ความถี่ต่ำที่สุด ครอบคลุมไกล แต่ข้อมูลช้า<br>
+         • <strong>5G</strong> → ความถี่สูงที่สุด ข้อมูลเร็วมาก แต่ครอบคลุมระยะสั้น<br>
+         • <strong>ระบบกรอง</strong> = หัวใจสำคัญ — ช่วยแยกคลื่นที่มาพร้อมกันให้ใช้งานได้อย่างอิสระ
+       </p>
+     </div>
+   </div>
+   <script>
+     const canvas = document.getElementById('signalCanvas');
+     const ctx = canvas.getContext('2d');
+     
+     let animationId = null;
+     let isRunning = false;
+     let isSeparated = false;
+     
+     const signals = {
+       '2g': { name: '2G', freq: 950, width: 30, color: '#64748b', amplitude: 0, targetAmp: 60 },
+       '3g': { name: '3G', freq: 1500, width: 50, color: '#3b82f6', amplitude: 0, targetAmp: 75 },
+       '4g': { name: '4G', freq: 2000, width: 80, color: '#22c55e', amplitude: 0, targetAmp: 85 },
+       '5g': { name: '5G', freq: 2500, width: 100, color: '#a855f7', amplitude: 0, targetAmp: 90 }
+     };
+     function drawBase() {
+       ctx.clearRect(0, 0, canvas.width, canvas.height);
+       ctx.fillStyle = '#1e293b';
+       ctx.fillRect(0, 0, canvas.width, canvas.height);
+       
+       ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+       ctx.lineWidth = 1;
+       for (let y = 0; y <= 4; y++) {
+         ctx.beginPath();
+         ctx.moveTo(0, 40 + y * 40);
+         ctx.lineTo(canvas.width, 40 + y * 40);
+         ctx.stroke();
+       }
+       
+       ctx.fillStyle = '#94a3b8';
+       ctx.font = '11px sans-serif';
+       ctx.textAlign = 'center';
+       ctx.fillText('500', 60, 195);
+       ctx.fillText('1000', 170, 195);
+       ctx.fillText('1500', 280, 195);
+       ctx.fillText('2000', 390, 195);
+       ctx.fillText('2500', 500, 195);
+       ctx.fillText('3000 MHz', 610, 195);
+       
+       ctx.textAlign = 'right';
+       ctx.fillText('100%', 30, 45);
+       ctx.fillText('50%', 30, 105);
+       ctx.fillText('0', 30, 165);
+     }
+     function freqToX(freq) {
+       return 60 + ((freq - 500) / 2500) * 540;
+     }
+     function drawSignal(sig) {
+       const x = freqToX(sig.freq);
+       const h = (sig.amplitude / 100) * 140;
+       const y = 170 - h;
+       
+       ctx.fillStyle = sig.color + '40';
+       ctx.beginPath();
+       ctx.moveTo(x - sig.width, 170);
+       ctx.quadraticCurveTo(x - sig.width/2, y - 10, x, y);
+       ctx.quadraticCurveTo(x + sig.width/2, y - 10, x + sig.width, 170);
+       ctx.closePath();
+       ctx.fill();
+       
+       ctx.strokeStyle = sig.color;
+       ctx.lineWidth = 2;
+       ctx.beginPath();
+       ctx.moveTo(x - sig.width, 170);
+       ctx.quadraticCurveTo(x - sig.width/2, y - 10, x, y);
+       ctx.quadraticCurveTo(x + sig.width/2, y - 10, x + sig.width, 170);
+       ctx.stroke();
+       
+       ctx.fillStyle = sig.color;
+       ctx.font = 'bold 12px sans-serif';
+       ctx.textAlign = 'center';
+       ctx.fillText(sig.name, x, y - 15);
+     }
+     function drawMixedSignal() {
+       ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+       ctx.beginPath();
+       ctx.moveTo(60, 170);
+       
+       for (let x = 60; x <= 600; x += 5) {
+         let totalY = 170;
+         Object.values(signals).forEach(sig => {
+           const sx = freqToX(sig.freq);
+           const dist = Math.abs(x - sx);
+           if (dist < sig.width * 1.5) {
+             const h = (sig.amplitude / 100) * 140;
+             const contrib = h * Math.exp(-Math.pow(dist/(sig.width*0.8), 2));
+             totalY = Math.min(totalY, 170 - contrib);
+           }
+         });
+         ctx.lineTo(x, totalY);
+       }
+       
+       ctx.lineTo(600, 170);
+       ctx.closePath();
+       ctx.fill();
+       
+       ctx.strokeStyle = '#ffffff';
+       ctx.lineWidth = 2;
+       ctx.stroke();
+       
+       ctx.fillStyle = '#ffffff';
+       ctx.font = 'bold 13px sans-serif';
+       ctx.fillText('สัญญาณผสม (ก่อนการแยก)', 330, 30);
+     }
+     function startSimulation() {
+       if (isRunning) return;
+       isRunning = true;
+       isSeparated = false;
+       
+       updateStatus('🟡 กำลังรับสัญญาณจากเสาส่ง...', '#f59e0b');
+       
+       Object.keys(signals).forEach(key => {
+         signals[key].amplitude = 0;
+         document.getElementById(`stat-${key}`).textContent = 'กำลังรับสัญญาณ...';
+         document.getElementById(`card-${key}`).classList.remove('active');
+       });
+       
+       let step = 0;
+       function animate() {
+         drawBase();
+         
+         Object.keys(signals).forEach((key, i) => {
+           if (step >= i * 15 && signals[key].amplitude < signals[key].targetAmp) {
+             signals[key].amplitude += 1;
+           }
+         });
+         
+         if (!isSeparated) drawMixedSignal();
+         else Object.keys(signals).forEach(key => drawSignal(signals[key]));
+         
+         step++;
+         
+         if (Object.values(signals).every(s => s.amplitude >= s.targetAmp)) {
+           updateStatus('🟢 รับสัญญาณครบถ้วน — กด "แยกสัญญาณ" เพื่อดูผลลัพธ์', '#22c55e');
+           isRunning = false;
+           return;
+         }
+         
+         animationId = requestAnimationFrame(animate);
+       }
+       animate();
+     }
+     function separateSignals() {
+       if (Object.values(signals).every(s => s.amplitude === 0)) {
+         alert('⚠️ กด "เริ่มรับสัญญาณ" ก่อนนะครับ!');
+         return;
+       }
+       
+       isSeparated = true;
+       updateStatus('🔬 กำลังกรองและแยกสัญญาณ...', '#3b82f6');
+       
+       setTimeout(() => {
+         Object.keys(signals).forEach(key => {
+           document.getElementById(`stat-${key}`).textContent = '✅ แยกได้แล้ว';
+           document.getElementById(`card-${key}`).classList.add('active');
+         });
+         updateStatus('✅ แยกสัญญาณสำเร็จ — แต่ละระบบทำงานอย่างอิสระ', '#22c55e');
+         drawBase();
+         Object.keys(signals).forEach(key => drawSignal(signals[key]));
+       }, 800);
+     }
+     function resetSimulation() {
+       if (animationId) cancelAnimationFrame(animationId);
+       isRunning = false;
+       isSeparated = false;
+       
+       Object.keys(signals).forEach(key => {
+         signals[key].amplitude = 0;
+         document.getElementById(`stat-${key}`).textContent = 'รอรับสัญญาณ...';
+         document.getElementById(`card-${key}`).classList.remove('active');
+       });
+       
+       drawBase();
+       updateStatus('🟡 ระบบพร้อมทำงาน — กด "เริ่มรับสัญญาณ" เพื่อเริ่ม', '#f59e0b');
+     }
+     function updateStatus(text, color) {
+       document.getElementById('statusText').textContent = text;
+       document.getElementById('statusLight').style.background = color;
+     }
+     window.onload = function() {
+       drawBase();
+     };
+   </script>
+ </body>
+ </html>
